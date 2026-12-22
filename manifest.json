@@ -1,14 +1,14 @@
 {
   "name": "Banquete do Nobre",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "manifest_version": 1,
   "author": "Paradise",
-  "description": "Tropa e Relogio de Suspeita da campanha Banquete do Nobre.",
+  "description": "Tropa, Relogio de Suspeita, fichas e combate da campanha Banquete do Nobre.",
   "action": {
     "title": "Banquete do Nobre",
     "icon": "https://gustavogsantos987-svg.github.io/banquete-owlbear/icon.svg",
-    "popover": "https://gustavogsantos987-svg.github.io/banquete-owlbear/painel-v2.html",
-    "height": 720,
-    "width": 360
+    "popover": "https://gustavogsantos987-svg.github.io/banquete-owlbear/painel-v3.html",
+    "height": 760,
+    "width": 380
   }
 }

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banquete do Nobre</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap">
+<style>
+:root{--ouro:#d6c8a6;--ouro2:#a8925f;--sangue:#9b1c1c;--fundo:#121010;--linha:#3a322a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:14px 16px 16px;background:var(--fundo);color:var(--ouro);font:14px/1.4 Georgia,serif;transition:background .6s}
+body.alarme{background:#2a0b0b}
+h1{font:600 15px Cinzel,serif;letter-spacing:.18em;text-align:center;margin:0 0 2px}
+.sub{text-align:center;font-size:11px;color:var(--ouro2);letter-spacing:.1em;margin-bottom:12px}
+section{border-top:1px solid var(--linha);padding:12px 0 6px}
+h2{font:600 11px Cinzel,serif;letter-spacing:.2em;color:var(--ouro2);margin:0 0 8px}
+.topo{display:flex;align-items:baseline;gap:8px}
+#num{font:600 38px Cinzel,serif;line-height:1}#max-txt{color:var(--ouro2)}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0 6px}
+.s{aspect-ratio:1/1.4;border-radius:3px 3px 1px 1px;background:var(--ouro2);cursor:pointer;border:1px solid transparent}
+.s.x{background:transparent;border-color:var(--sangue);opacity:.75}
+.s.sel{outline:2px solid var(--ouro);outline-offset:1px}
+#info{min-height:20px;font-size:13px}
+#info b{font-weight:normal;color:var(--ouro)}#info i{color:#c9837a;font-style:normal}
+.rel{display:flex;align-items:center;gap:12px}
+svg{width:140px;height:140px;flex:none}
+.seg{fill:#241f1a;stroke:var(--linha)}.seg.c{fill:var(--sangue)}
+.n{fill:var(--ouro);font:600 22px Cinzel,serif;text-anchor:middle}
+#alarme{font:600 13px Cinzel,serif;letter-spacing:.15em;color:#ff6b5b}
+.b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,input{font:13px Georgia,serif;background:#1d1915;color:var(--ouro);border:1px solid var(--linha);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}input{width:64px}#causa{width:100%;margin-bottom:6px}
+ul{list-style:none;margin:0;padding:0;font-size:12px;color:var(--ouro2)}li:first-child{color:var(--ouro)}
+.nota{font-size:11px;color:#7d705a;margin-top:4px}
+#caidos{font-size:12px;color:#c9837a;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>BANQUETE DO NOBRE</h1>
+<div class="sub">Uma História Paradise</div>
+<section><h2>TROPA</h2>
+<div class="topo"><span id="num">24</span><span id="max-txt">de 24</span></div>
+<div id="grid"></div>
+<div id="info"></div>
+<div class="gm" hidden>
+<input id="causa" type="text" placeholder="Causa (opcional): rede de caça, emboscada...">
+<div class="b"><button id="m1">−1</button><button id="md4">−1d4</button><button id="p1">+1</button><button id="marcar" hidden>Marcar morte</button></div>
+<div class="nota">Toque num soldado para ver o nome. Com um selecionado, marque a morte dele ou traga-o de volta.</div>
+</div>
+<div id="caidos"></div>
+</section>
+<section><h2>RELÓGIO DE SUSPEITA</h2>
+<div class="rel"><svg id="rel" viewBox="0 0 140 140"></svg>
+<div><div id="alarme" hidden>ALARME GERAL</div>
+<div class="b gm" hidden><button id="sm">−</button><button id="sp">+</button></div>
+<div class="nota gm" hidden>Ou toque num segmento.</div></div></div>
+</section>
+<section><h2>REGISTRO</h2><ul id="log"></ul></section>
+<section class="gm" hidden><h2>MESTRE</h2>
+<div class="b"><input id="max" type="number" min="1" max="60" value="24"><button id="nova">Nova missão</button></div>
+<div class="nota">Nova missão sorteia nomes novos. Só o mestre vê estes controles; os jogadores veem tudo ao vivo.</div>
+</section>
+<p id="status" class="nota">Conectando ao Owlbear...</p>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const $ = (i) => document.getElementById(i);
+const KEY = "com.paradise.banquete/estado";
+const NOMES = ["Bren","Ilda","Tomás","Aldo","Mirela","Garran","Osric","Liane","Bento","Cael","Dora","Edrin","Fausto","Gilda","Heitor","Iago","Joana","Kael","Lúcio","Marta","Nilo","Olga","Pietro","Quim","Rosa","Sávio","Tessa","Ulrich","Vera","Wendel","Alaric","Brígida","Cássio","Dário","Elvira","Fabrício","Greta","Inês","Jonas","Lara","Mateus","Nádia","Otávio","Paola","Rui","Selma","Tobias","Úrsula","Valter","Zuleica","Amaro","Berta","Ciro","Doroteia","Ernesto","Filipa","Gaspar","Hilda","Isaura","Leandro"];
+const NS = "http://www.w3.org/2000/svg";
+
+function sortear(n) {
+  const a = [...NOMES];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return Array.from({ length: n }, (_, i) => ({ nome: a[i % a.length] + (i >= a.length ? " II" : ""), vivo: true, causa: "" }));
+}
+function novoEstado(n) { return { soldados: sortear(n), suspeita: 0, registro: [] }; }
+function normalizar(m) {
+  // migra o formato antigo (só números) para soldados com nome
+  if (!m) return novoEstado(24);
+  if (!Array.isArray(m.soldados)) {
+    const max = m.tropaMax || 24, vivos = m.tropa ?? max;
+    const s = sortear(max); s.forEach((x, i) => { if (i >= vivos) { x.vivo = false; x.causa = ""; } });
+    return { soldados: s, suspeita: m.suspeita || 0, registro: m.registro || [] };
+  }
+  return { soldados: m.soldados, suspeita: m.suspeita || 0, registro: m.registro || [] };
+}
+
+let st = novoEstado(24), gm = false, sel = null;
+const vivos = () => st.soldados.filter((s) => s.vivo).length;
+const listaNomes = (ns) => ns.length === 1 ? ns[0] : ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1];
+
+function render() {
+  const total = st.soldados.length, v = vivos();
+  $("num").textContent = v;
+  $("max-txt").textContent = "de " + total;
+  const g = $("grid"); g.innerHTML = "";
+  // vivos primeiro, caídos no fim, sem mudar a ordem de cada grupo
+  const ordem = st.soldados.map((s, i) => i).sort((a, b) => (st.soldados[b].vivo - st.soldados[a].vivo) || a - b);
+  ordem.forEach((i) => {
+    const s = st.soldados[i], d = document.createElement("span");
+    d.className = "s" + (s.vivo ? "" : " x") + (sel === i ? " sel" : "");
+    d.title = s.nome + (s.vivo ? "" : " (caído)");
+    d.onclick = () => { sel = sel === i ? null : i; render(); };
+    g.appendChild(d);
+  });
+  const info = $("info");
+  if (sel !== null && st.soldados[sel]) {
+    const s = st.soldados[sel];
+    info.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = s.nome; info.appendChild(b);
+    const t = document.createElement(s.vivo ? "span" : "i");
+    t.textContent = s.vivo ? " · vivo" : " · caído" + (s.causa ? " (" + s.causa + ")" : "");
+    info.appendChild(t);
+  } else info.textContent = "";
+  const caidos = st.soldados.filter((s) => !s.vivo).map((s) => s.nome);
+  $("caidos").textContent = caidos.length ? "Caídos: " + caidos.join(", ") : "";
+  const mb = $("marcar");
+  mb.hidden = !(gm && sel !== null && st.soldados[sel]);
+  if (!mb.hidden) mb.textContent = st.soldados[sel].vivo ? "Marcar morte de " + st.soldados[sel].nome : "Trazer " + st.soldados[sel].nome + " de volta";
+
+  const svg = $("rel"); svg.innerHTML = "";
+  const c = 70, R = 60, r = 28;
+  const pt = (rad, a) => (c + rad * Math.cos(a)) + "," + (c + rad * Math.sin(a));
+  for (let i = 0; i < 6; i++) {
+    const a0 = i / 6 * 2 * Math.PI - Math.PI / 2 + 0.04, a1 = (i + 1) / 6 * 2 * Math.PI - Math.PI / 2 - 0.04;
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M" + pt(r, a0) + " L" + pt(R, a0) + " A" + R + "," + R + " 0 0 1 " + pt(R, a1) + " L" + pt(r, a1) + " A" + r + "," + r + " 0 0 0 " + pt(r, a0) + " Z");
+    p.setAttribute("class", "seg" + (i < st.suspeita ? " c" : ""));
+    if (gm) { p.style.cursor = "pointer"; p.onclick = () => susp(st.suspeita === i + 1 ? i : i + 1); }
+    svg.appendChild(p);
+  }
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", c); t.setAttribute("y", c + 7); t.setAttribute("class", "n");
+  t.textContent = st.suspeita; svg.appendChild(t);
+  document.body.classList.toggle("alarme", st.suspeita >= 6);
+  $("alarme").hidden = st.suspeita < 6;
+  const log = $("log"); log.innerHTML = "";
+  st.registro.slice(-6).reverse().forEach((l) => { const li = document.createElement("li"); li.textContent = l; log.appendChild(li); });
+  document.querySelectorAll(".gm").forEach((el) => (el.hidden = !gm));
+}
+
+async function salvar(linha) {
+  if (linha) st.registro = [...st.registro, linha].slice(-25);
+  render();
+  await OBR.room.setMetadata({ [KEY]: st });
+}
+function causa() { const c = $("causa").value.trim(); $("causa").value = ""; return c; }
+
+function matar(qtd, extra) {
+  const vivosIdx = st.soldados.map((s, i) => (s.vivo ? i : -1)).filter((i) => i >= 0);
+  if (!vivosIdx.length) return;
+  const c = causa(), mortos = [];
+  for (let k = 0; k < qtd && vivosIdx.length; k++) {
+    const j = vivosIdx.splice(Math.floor(Math.random() * vivosIdx.length), 1)[0];
+    st.soldados[j].vivo = false; st.soldados[j].causa = c; mortos.push(st.soldados[j].nome);
+  }
+  const verbo = mortos.length > 1 ? " caíram" : " caiu";
+  salvar(listaNomes(mortos) + verbo + (c ? " (" + c + ")" : "") + (extra ? " · " + extra : "") + " → " + vivos());
+}
+function reviver() {
+  const i = st.soldados.findIndex((s) => !s.vivo);
+  if (i < 0) return;
+  st.soldados[i].vivo = true; st.soldados[i].causa = "";
+  salvar(st.soldados[i].nome + " voltou → " + vivos());
+}
+function alternar() {
+  const s = st.soldados[sel]; if (!s) return;
+  if (s.vivo) { const c = causa(); s.vivo = false; s.causa = c; salvar(s.nome + " caiu" + (c ? " (" + c + ")" : "") + " → " + vivos()); }
+  else { s.vivo = true; s.causa = ""; salvar(s.nome + " voltou → " + vivos()); }
+}
+function susp(v) {
+  v = Math.max(0, Math.min(6, v));
+  if (v === st.suspeita) return;
+  st.suspeita = v; salvar(v >= 6 ? "ALARME GERAL" : "Suspeita " + v + "/6");
+}
+
+$("m1").onclick = () => matar(1);
+$("md4").onclick = () => { const n = 1 + Math.floor(Math.random() * 4); matar(n, "1d4 = " + n); };
+$("p1").onclick = reviver;
+$("marcar").onclick = alternar;
+$("sm").onclick = () => susp(st.suspeita - 1);
+$("sp").onclick = () => susp(st.suspeita + 1);
+$("nova").onclick = () => {
+  const m = Math.min(60, parseInt($("max").value, 10) || 0);
+  if (m > 0) { st = novoEstado(m); sel = null; salvar("Nova missão: " + m + " soldados"); }
+};
+
+render();
+OBR.onReady(async () => {
+  gm = (await OBR.player.getRole()) === "GM";
+  $("status").textContent = "Conectado · você é " + (gm ? "Mestre" : "Jogador");
+  const m = await OBR.room.getMetadata();
+  const antes = JSON.stringify(m[KEY] || null);
+  st = normalizar(m[KEY]);
+  render();
+  if (gm && JSON.stringify(st) !== antes) await OBR.room.setMetadata({ [KEY]: st });
+  OBR.room.onMetadataChange((m) => { if (m[KEY]) { st = normalizar(m[KEY]); render(); } });
+  OBR.player.onChange((p) => { gm = p.role === "GM"; $("status").textContent = "Conectado · você é " + (gm ? "Mestre" : "Jogador"); render(); });
+});
+</script>
+</body>
+</html>

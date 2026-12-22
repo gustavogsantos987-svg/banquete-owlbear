@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banquete do Nobre</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap">
+<style>
+:root{--ouro:#d6c8a6;--ouro2:#a8925f;--sangue:#9b1c1c;--fundo:#121010;--linha:#3a322a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:14px 16px 16px;background:var(--fundo);color:var(--ouro);font:14px/1.4 Georgia,serif;transition:background .6s}
+body.alarme{background:#2a0b0b}
+h1{font:600 15px Cinzel,serif;letter-spacing:.18em;text-align:center;margin:0 0 2px}
+.sub{text-align:center;font-size:11px;color:var(--ouro2);letter-spacing:.1em;margin-bottom:12px}
+section{border-top:1px solid var(--linha);padding:12px 0 6px}
+h2{font:600 11px Cinzel,serif;letter-spacing:.2em;color:var(--ouro2);margin:0 0 8px}
+.topo{display:flex;align-items:baseline;gap:8px}
+#num{font:600 38px Cinzel,serif;line-height:1}#max-txt{color:var(--ouro2)}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+.s{aspect-ratio:1/1.4;border-radius:3px 3px 1px 1px;background:var(--ouro2)}
+.s.x{background:transparent;border:1px solid var(--sangue);opacity:.7}
+.rel{display:flex;align-items:center;gap:12px}
+svg{width:140px;height:140px;flex:none}
+.seg{fill:#241f1a;stroke:var(--linha)}.seg.c{fill:var(--sangue)}
+.n{fill:var(--ouro);font:600 22px Cinzel,serif;text-anchor:middle}
+#alarme{font:600 13px Cinzel,serif;letter-spacing:.15em;color:#ff6b5b}
+.b{display:flex;gap:6px;flex-wrap:wrap}
+button,input{font:13px Georgia,serif;background:#1d1915;color:var(--ouro);border:1px solid var(--linha);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}input{width:64px}
+ul{list-style:none;margin:0;padding:0;font-size:12px;color:var(--ouro2)}li:first-child{color:var(--ouro)}
+.nota{font-size:11px;color:#7d705a;margin-top:4px}
+</style>
+</head>
+<body>
+<h1>BANQUETE DO NOBRE</h1>
+<div class="sub">Uma História Paradise</div>
+<section><h2>TROPA</h2>
+<div class="topo"><span id="num">24</span><span id="max-txt">de 24</span></div>
+<div id="grid"></div>
+<div class="b gm" hidden><button id="m1">−1</button><button id="md4">−1d4</button><button id="p1">+1</button></div>
+</section>
+<section><h2>RELÓGIO DE SUSPEITA</h2>
+<div class="rel"><svg id="rel" viewBox="0 0 140 140"></svg>
+<div><div id="alarme" hidden>ALARME GERAL</div>
+<div class="b gm" hidden><button id="sm">−</button><button id="sp">+</button></div>
+<div class="nota gm" hidden>Ou toque num segmento.</div></div></div>
+</section>
+<section><h2>REGISTRO</h2><ul id="log"></ul></section>
+<section class="gm" hidden><h2>MESTRE</h2>
+<div class="b"><input id="max" type="number" min="1" max="60" value="24"><button id="nova">Nova missão</button></div>
+<div class="nota">Só o mestre vê estes controles. Os jogadores veem tudo ao vivo.</div>
+</section>
+<p id="erro" class="nota" hidden></p>
+<script type="module">
+const $ = (i) => document.getElementById(i);
+let OBR;
+try {
+  OBR = (await import("https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm")).default;
+} catch (e) {
+  $("erro").hidden = false; $("erro").textContent = "Não foi possível carregar o SDK do Owlbear.";
+}
+const KEY = "com.paradise.banquete/estado";
+const PADRAO = { tropa: 24, tropaMax: 24, suspeita: 0, registro: [] };
+let st = { ...PADRAO }, gm = false;
+const NS = "http://www.w3.org/2000/svg";
+
+function render() {
+  $("num").textContent = st.tropa;
+  $("max-txt").textContent = "de " + st.tropaMax;
+  const g = $("grid"); g.innerHTML = "";
+  for (let i = 0; i < st.tropaMax; i++) {
+    const d = document.createElement("span");
+    d.className = "s" + (i < st.tropa ? "" : " x");
+    g.appendChild(d);
+  }
+  const svg = $("rel"); svg.innerHTML = "";
+  const c = 70, R = 60, r = 28;
+  const pt = (rad, a) => (c + rad * Math.cos(a)) + "," + (c + rad * Math.sin(a));
+  for (let i = 0; i < 6; i++) {
+    const a0 = i / 6 * 2 * Math.PI - Math.PI / 2 + 0.04, a1 = (i + 1) / 6 * 2 * Math.PI - Math.PI / 2 - 0.04;
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M" + pt(r, a0) + " L" + pt(R, a0) + " A" + R + "," + R + " 0 0 1 " + pt(R, a1) + " L" + pt(r, a1) + " A" + r + "," + r + " 0 0 0 " + pt(r, a0) + " Z");
+    p.setAttribute("class", "seg" + (i < st.suspeita ? " c" : ""));
+    if (gm) { p.style.cursor = "pointer"; p.onclick = () => susp(st.suspeita === i + 1 ? i : i + 1); }
+    svg.appendChild(p);
+  }
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", c); t.setAttribute("y", c + 7); t.setAttribute("class", "n");
+  t.textContent = st.suspeita; svg.appendChild(t);
+  document.body.classList.toggle("alarme", st.suspeita >= 6);
+  $("alarme").hidden = st.suspeita < 6;
+  const log = $("log"); log.innerHTML = "";
+  st.registro.slice(-5).reverse().forEach((l) => { const li = document.createElement("li"); li.textContent = l; log.appendChild(li); });
+  document.querySelectorAll(".gm").forEach((el) => (el.hidden = !gm));
+}
+
+async function salvar(mud, linha) {
+  st = { ...st, ...mud, registro: linha ? [...st.registro, linha].slice(-20) : st.registro };
+  render();
+  if (OBR) await OBR.room.setMetadata({ [KEY]: st });
+}
+function tropa(delta, motivo) {
+  const novo = Math.max(0, Math.min(st.tropaMax, st.tropa + delta)), d = novo - st.tropa;
+  if (!d) return;
+  const q = Math.abs(d), txt = (d < 0 ? "−" : "+") + q + " soldado" + (q > 1 ? "s" : "");
+  salvar({ tropa: novo }, txt + (motivo ? " (" + motivo + ")" : "") + " → " + novo);
+}
+function susp(v) {
+  v = Math.max(0, Math.min(6, v));
+  if (v !== st.suspeita) salvar({ suspeita: v }, v >= 6 ? "ALARME GERAL" : "Suspeita " + v + "/6");
+}
+
+$("m1").onclick = () => tropa(-1);
+$("md4").onclick = () => { const n = 1 + Math.floor(Math.random() * 4); tropa(-n, "1d4 = " + n); };
+$("p1").onclick = () => tropa(1);
+$("sm").onclick = () => susp(st.suspeita - 1);
+$("sp").onclick = () => susp(st.suspeita + 1);
+$("nova").onclick = () => {
+  const m = parseInt($("max").value, 10);
+  if (m > 0) salvar({ tropa: Math.min(m, 60), tropaMax: Math.min(m, 60), suspeita: 0, registro: [] }, "Nova missão");
+};
+
+render();
+if (OBR) OBR.onReady(async () => {
+  gm = (await OBR.player.getRole()) === "GM";
+  const m = await OBR.room.getMetadata();
+  if (m[KEY]) st = { ...PADRAO, ...m[KEY] };
+  render();
+  OBR.room.onMetadataChange((m) => { if (m[KEY]) { st = { ...PADRAO, ...m[KEY] }; render(); } });
+  OBR.player.onChange((p) => { gm = p.role === "GM"; render(); });
+});
+</script>
+</body>
+</html>

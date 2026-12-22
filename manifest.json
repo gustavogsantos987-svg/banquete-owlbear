@@ -1,13 +1,13 @@
 {
   "name": "Banquete do Nobre",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "manifest_version": 1,
   "author": "Paradise",
   "description": "Tropa e Relogio de Suspeita da campanha Banquete do Nobre.",
   "action": {
     "title": "Banquete do Nobre",
     "icon": "https://gustavogsantos987-svg.github.io/banquete-owlbear/icon.svg",
-    "popover": "https://gustavogsantos987-svg.github.io/banquete-owlbear/index.html",
+    "popover": "https://gustavogsantos987-svg.github.io/banquete-owlbear/painel.html",
     "height": 600,
     "width": 360
   }

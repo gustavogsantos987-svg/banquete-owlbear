@@ -53,13 +53,8 @@ ul{list-style:none;margin:0;padding:0;font-size:12px;color:var(--ouro2)}li:first
 <p id="erro" class="nota" hidden></p>
 <p id="status" class="nota">Conectando ao Owlbear...</p>
 <script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const $ = (i) => document.getElementById(i);
-let OBR;
-try {
-  OBR = (await import("https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm")).default;
-} catch (e) {
-  $("erro").hidden = false; $("erro").textContent = "Não foi possível carregar o SDK do Owlbear.";
-}
 const KEY = "com.paradise.banquete/estado";
 const PADRAO = { tropa: 24, tropaMax: 24, suspeita: 0, registro: [] };
 let st = { ...PADRAO }, gm = false;
